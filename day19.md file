@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Intelligence Hub — ABTalks × Day 19</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+  :root{
+    --bg:#080c14;
+    --surface:#0e1420;
+    --card:#131929;
+    --border:#1e2a3e;
+    --accent:#00c4ff;
+    --gold:#f5a524;
+    --green:#22c55e;
+    --red:#ef4444;
+    --purple:#a855f7;
+    --txt:#e8edf5;
+    --muted:#6b7a96;
+    --argentina:#74c0fc;
+    --france:#f5a524;
+    --spain:#ef4444;
+    --morocco:#22c55e;
+    --brazil:#facc15;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;}
+  .hd{font-family:'Space Grotesk',sans-serif;}
+
+  /* HERO */
+  .hero{
+    background:linear-gradient(135deg,#080c14 0%,#0a1628 50%,#0d1f3c 100%);
+    border-bottom:1px solid var(--border);
+    padding:40px 24px 32px;
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);
+    width:600px;height:300px;
+    background:radial-gradient(ellipse,rgba(0,196,255,.08) 0%,transparent 70%);
+    pointer-events:none;
+  }
+  .hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,196,255,.1);border:1px solid rgba(0,196,255,.2);border-radius:20px;padding:4px 14px;font-size:.72rem;font-weight:600;letter-spacing:1px;color:var(--accent);margin-bottom:16px;}
+  .hero h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(1.6rem,4vw,2.6rem);font-weight:700;margin-bottom:8px;}
+  .hero h1 span{color:var(--accent);}
+  .hero p{color:var(--muted);font-size:.9rem;max-width:520px;margin:0 auto;}
+
+  /* STAGE INDICATOR */
+  .stages{display:flex;justify-content:center;gap:0;padding:0 24px;margin:24px auto;max-width:700px;}
+  .stage-dot{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;}
+  .stage-dot:not(:last-child)::after{content:'';position:absolute;top:14px;left:50%;width:100%;height:2px;background:var(--border);z-index:0;}
+  .stage-dot.done::after{background:var(--accent);}
+  .dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;position:relative;z-index:1;transition:all .3s;}
+  .stage-dot.active .dot{border-color:var(--accent);background:var(--accent);color:#000;}
+  .stage-dot.done .dot{border-color:var(--green);background:var(--green);color:#000;}
+  .dot-label{font-size:.6rem;color:var(--muted);margin-top:5px;text-align:center;white-space:nowrap;}
+
+  /* MAIN */
+  .main{max-width:900px;margin:0 auto;padding:0 16px 60px;}
+
+  /* CARDS */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:18px;}
+  .card-title{font-family:'Space Grotesk',sans-serif;font-size:1rem;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .card-title .icon{font-size:1.1rem;}
+
+  /* PREDICTION CARDS */
+  .pred-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;}
+  .pred-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;overflow:hidden;}
+  .pred-card.winner{border-color:var(--gold);box-shadow:0 0 20px rgba(245,165,36,.12);}
+  .pred-card.runnerup{border-color:var(--accent);}
+  .pred-card.darkhorse{border-color:var(--green);}
+  .pred-label{font-size:.65rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+  .pred-label.winner{color:var(--gold);}
+  .pred-label.runnerup{color:var(--accent);}
+  .pred-label.darkhorse{color:var(--green);}
+  .pred-team{font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:700;margin-bottom:4px;}
+  .conf-bar-wrap{background:var(--border);border-radius:4px;height:5px;margin:8px 0;}
+  .conf-bar{height:5px;border-radius:4px;background:var(--gold);}
+  .conf-bar.blue{background:var(--accent);}
+  .conf-bar.green{background:var(--green);}
+  .conf-pct{font-size:.72rem;color:var(--muted);}
+  .tag{display:inline-block;font-size:.65rem;padding:2px 8px;border-radius:10px;margin:2px 2px 2px 0;font-weight:500;}
+  .tag.risk{background:rgba(239,68,68,.12);color:var(--red);}
+  .tag.support{background:rgba(34,197,94,.12);color:var(--green);}
+
+  /* LIVE TABLE */
+  .live-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.2);border-radius:20px;padding:3px 10px;font-size:.65rem;font-weight:700;color:var(--red);letter-spacing:.5px;}
+  .live-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--red);animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;}
+  th{color:var(--muted);font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:8px;border-bottom:1px solid var(--border);text-align:left;}
+  td{padding:9px 8px;border-bottom:1px solid var(--border);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(255,255,255,.02);}
+  .score{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;}
+
+  /* PLAYER CARDS */
+  .player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
+  .player-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;}
+  .player-name{font-size:.85rem;font-weight:600;margin-bottom:2px;}
+  .player-country{font-size:.72rem;color:var(--muted);margin-bottom:8px;}
+  .player-stat{font-size:.68rem;color:var(--muted);}
+  .player-stat span{color:var(--txt);font-weight:600;}
+  .rating-pill{display:inline-block;background:rgba(0,196,255,.12);border:1px solid rgba(0,196,255,.2);border-radius:20px;padding:2px 10px;font-size:.72rem;font-weight:700;color:var(--accent);margin-top:4px;}
+
+  /* QUIZ */
+  .q-block{margin-bottom:18px;padding:16px;background:var(--surface);border-radius:12px;border:1px solid var(--border);}
+  .q-num{font-size:.68rem;color:var(--accent);font-weight:700;letter-spacing:.5px;margin-bottom:6px;}
+  .q-text{font-size:.9rem;font-weight:500;margin-bottom:12px;line-height:1.5;}
+  .options{display:flex;flex-direction:column;gap:7px;}
+  .opt{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:9px;cursor:pointer;transition:all .2s;font-size:.85rem;}
+  .opt:hover{border-color:var(--accent);background:rgba(0,196,255,.05);}
+  .opt.selected{border-color:var(--accent);background:rgba(0,196,255,.1);}
+  .opt.correct{border-color:var(--green);background:rgba(34,197,94,.1);}
+  .opt.wrong{border-color:var(--red);background:rgba(239,68,68,.1);}
+  .opt-letter{width:22px;height:22px;border-radius:6px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0;}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 24px;border-radius:10px;font-weight:600;font-size:.88rem;cursor:pointer;border:none;transition:all .2s;}
+  .btn-primary{background:var(--accent);color:#000;}
+  .btn-primary:hover{opacity:.9;transform:translateY(-1px);}
+  .btn-secondary{background:var(--surface);color:var(--txt);border:1px solid var(--border);}
+  .btn-secondary:hover{border-color:var(--accent);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+  /* SCORE METER */
+  .score-meter{text-align:center;padding:24px;}
+  .meter-val{font-family:'Space Grotesk',sans-serif;font-size:3.5rem;font-weight:700;color:var(--accent);}
+  .meter-label{font-size:.85rem;color:var(--muted);margin-top:4px;}
+  .meter-bar-wrap{background:var(--border);border-radius:8px;height:10px;margin:16px 0;}
+  .meter-bar{height:10px;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--purple));transition:width 1s ease;}
+  .classification{display:inline-block;background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.3);border-radius:20px;padding:5px 16px;font-size:.82rem;font-weight:600;color:var(--purple);}
+
+  /* PERSONALITY QUIZ */
+  .trait-q{margin-bottom:16px;padding:14px 16px;background:var(--surface);border-radius:12px;border:1px solid var(--border);}
+  .trait-label{font-size:.9rem;font-weight:500;margin-bottom:10px;}
+  .rating-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .rate-btn{width:40px;height:40px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-weight:700;cursor:pointer;font-size:.88rem;transition:all .2s;}
+  .rate-btn:hover{border-color:var(--gold);color:var(--gold);}
+  .rate-btn.chosen{background:var(--gold);color:#000;border-color:var(--gold);}
+  .rate-row-labels{display:flex;justify-content:space-between;font-size:.62rem;color:var(--muted);margin-top:4px;}
+
+  /* PROFILE */
+  .compat-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
+  .compat-card{padding:16px;border-radius:12px;border:1px solid var(--border);text-align:center;}
+  .compat-card.messi{border-color:rgba(0,196,255,.3);background:rgba(0,196,255,.04);}
+  .compat-card.ronaldo{border-color:rgba(245,165,36,.3);background:rgba(245,165,36,.04);}
+  .compat-name{font-family:'Space Grotesk',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:4px;}
+  .compat-pct{font-size:2.2rem;font-weight:800;}
+  .compat-pct.messi-c{color:var(--accent);}
+  .compat-pct.ronaldo-c{color:var(--gold);}
+  .archetype-box{background:linear-gradient(135deg,rgba(168,85,247,.08),rgba(0,196,255,.08));border:1px solid rgba(168,85,247,.2);border-radius:14px;padding:20px;margin-bottom:16px;text-align:center;}
+  .arch-label{font-size:.68rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+  .arch-name{font-family:'Space Grotesk',sans-serif;font-size:1.6rem;font-weight:700;color:var(--purple);margin-bottom:8px;}
+  .arch-desc{font-size:.85rem;color:var(--muted);line-height:1.6;}
+  .rec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .rec-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;}
+  .rec-cat{font-size:.65rem;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;}
+  .rec-val{font-size:.88rem;font-weight:600;}
+
+  /* HIDDEN */
+  .stage-section{display:none;}
+  .stage-section.active{display:block;}
+
+  /* SECTION DIVIDER */
+  .divider{display:flex;align-items:center;gap:10px;margin:22px 0 14px;color:var(--muted);font-size:.72rem;letter-spacing:.5px;text-transform:uppercase;}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  .insight-item{padding:10px 14px;background:var(--surface);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;margin-bottom:8px;font-size:.84rem;line-height:1.5;}
+  .insight-item.weak{border-left-color:var(--red);}
+  .insight-item.strong{border-left-color:var(--green);}
+
+  @media(max-width:600px){
+    .pred-grid{grid-template-columns:1fr;}
+    .compat-grid{grid-template-columns:1fr;}
+    .rec-grid{grid-template-columns:1fr;}
+    .player-grid{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">⚽ ABTalks · Day 19 · Football Intelligence Hub</div>
+  <h1 class="hd">Your <span>Football IQ</span> Report</h1>
+  <p>WC 2026 Predictions · Knowledge Quiz · Messi vs Ronaldo Personality Match</p>
+</div>
+
+<div class="stages" id="stageBar">
+  <div class="stage-dot active" id="sd1"><div class="dot">1</div><div class="dot-label">WC 2026</div></div>
+  <div class="stage-dot" id="sd2"><div class="dot">2</div><div class="dot-label">IQ Quiz</div></div>
+  <div class="stage-dot" id="sd3"><div class="dot">3</div><div class="dot-label">Personality</div></div>
+  <div class="stage-dot" id="sd4"><div class="dot">✓</div><div class="dot-label">Profile</div></div>
+</div>
+
+<div class="main">
+
+<!-- ==================== STAGE 1 ==================== -->
+<div class="stage-section active" id="stage1">
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🏆</span> Most Likely Winner</div>
+    <div class="pred-grid">
+      <div class="pred-card winner">
+        <div class="pred-label winner">🥇 Winner — 72% Confidence</div>
+        <div class="pred-team">🇦🇷 Argentina</div>
+        <div class="conf-bar-wrap"><div class="conf-bar" style="width:72%"></div></div>
+        <div class="conf-pct">72% confidence</div>
+        <div style="margin-top:10px;font-size:.78rem;color:var(--muted);line-height:1.5;">
+          <strong style="color:var(--txt);">Why?</strong> Highest FIFA rank (#1), Form Score 92/100, historical win rate 68%. Already dominant in WC 2026 — beat Algeria 3-0 (Jun 16). Messi rated 96/100 in workbook.
+        </div>
+        <div style="margin-top:8px;">
+          <span class="tag support">✅ FIFA Rank #1</span>
+          <span class="tag support">✅ Form 92/100</span>
+          <span class="tag risk">⚠️ Spain is hunting them</span>
+        </div>
+      </div>
+      <div class="pred-card runnerup">
+        <div class="pred-label runnerup">🥈 Runner-Up — 58% Confidence</div>
+        <div class="pred-team">🇫🇷 France</div>
+        <div class="conf-bar-wrap"><div class="conf-bar blue" style="width:58%"></div></div>
+        <div class="conf-pct">58% confidence</div>
+        <div style="margin-top:10px;font-size:.78rem;color:var(--muted);line-height:1.5;">
+          <strong style="color:var(--txt);">Why?</strong> FIFA #3, Form Score 90/100, historical win rate 62%. Back-to-back finalist (2018W, 2022RU). WC 2026: 2-0 vs Senegal, clean start. Mbappé rated 95.
+        </div>
+        <div style="margin-top:8px;">
+          <span class="tag support">✅ Mbappé in peak form</span>
+          <span class="tag support">✅ Tournament pedigree</span>
+          <span class="tag risk">⚠️ Aging squad depth</span>
+        </div>
+      </div>
+    </div>
+    <div class="pred-grid">
+      <div class="pred-card darkhorse">
+        <div class="pred-label darkhorse">🐎 Dark Horse — 38% Confidence</div>
+        <div class="pred-team">🇲🇦 Morocco</div>
+        <div class="conf-bar-wrap"><div class="conf-bar green" style="width:38%"></div></div>
+        <div class="conf-pct">38% confidence</div>
+        <div style="margin-top:10px;font-size:.78rem;color:var(--muted);line-height:1.5;">
+          <strong style="color:var(--txt);">Why?</strong> Lowest goals conceded (6) among contenders, Form 86/100. WC 2026: held Brazil to 1-1 on matchday 1. Semifinalists in Qatar 2022.
+        </div>
+        <div style="margin-top:8px;">
+          <span class="tag support">✅ Steel defence</span>
+          <span class="tag risk">⚠️ Goals scored low (15)</span>
+        </div>
+      </div>
+      <div class="pred-card" style="border-color:rgba(250,204,21,.3);">
+        <div class="pred-label" style="color:var(--brazil);">⚠️ Underperformer Risk</div>
+        <div class="pred-team">🇧🇷 Brazil</div>
+        <div style="margin-top:10px;font-size:.78rem;color:var(--muted);line-height:1.5;">
+          Best historical win rate (70%) but WC 2026 opened with a draw vs Morocco (1-1). Form 88/100 — good, but not matching Argentina or France in current momentum.
+        </div>
+        <div style="margin-top:8px;">
+          <span class="tag support">✅ 70% historical wins</span>
+          <span class="tag risk">⚠️ Early draw is a warning</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📡</span> Live WC 2026 Standings <span class="live-badge">LIVE · Jun 17</span></div>
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:12px;">Source: Workbook Table 7 · 21 matches played</p>
+    <table>
+      <thead><tr><th>Match</th><th>Date</th><th>Group</th><th>Score</th></tr></thead>
+      <tbody>
+        <tr><td>Argentina vs Algeria</td><td>Jun 16</td><td>J</td><td class="score">3 – 0 🇦🇷</td></tr>
+        <tr><td>France vs Senegal</td><td>Jun 16</td><td>I</td><td class="score">2 – 0 🇫🇷</td></tr>
+        <tr><td>Germany vs Curaçao</td><td>Jun 14</td><td>E</td><td class="score">7 – 1 🇩🇪</td></tr>
+        <tr><td>Spain vs Cape Verde</td><td>Jun 15</td><td>H</td><td class="score">0 – 0 🤝</td></tr>
+        <tr><td>Brazil vs Morocco</td><td>Jun 13</td><td>C</td><td class="score">1 – 1 🤝</td></tr>
+        <tr><td>USA vs Paraguay</td><td>Jun 12</td><td>D</td><td class="score">4 – 1 🇺🇸</td></tr>
+        <tr><td>Sweden vs Tunisia</td><td>Jun 14</td><td>F</td><td class="score">5 – 1 🇸🇪</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">⭐</span> Players to Watch</div>
+    <div class="player-grid">
+      <div class="player-card">
+        <div class="player-name">L. Messi</div>
+        <div class="player-country">🇦🇷 Argentina</div>
+        <div class="player-stat">Goals <span>20</span> · Assists <span>12</span></div>
+        <div class="rating-pill">96 ⭐</div>
+      </div>
+      <div class="player-card">
+        <div class="player-name">K. Mbappé</div>
+        <div class="player-country">🇫🇷 France</div>
+        <div class="player-stat">Goals <span>22</span> · Assists <span>8</span></div>
+        <div class="rating-pill">95 ⭐</div>
+      </div>
+      <div class="player-card">
+        <div class="player-name">C. Ronaldo</div>
+        <div class="player-country">🇵🇹 Portugal</div>
+        <div class="player-stat">Goals <span>18</span> · Assists <span>5</span></div>
+        <div class="rating-pill">94 ⭐</div>
+      </div>
+      <div class="player-card">
+        <div class="player-name">E. Haaland</div>
+        <div class="player-country">🇳🇴 Norway</div>
+        <div class="player-stat">Goals <span>25</span> · Assists <span>4</span></div>
+        <div class="rating-pill">94 ⭐</div>
+      </div>
+      <div class="player-card">
+        <div class="player-name">J. Bellingham</div>
+        <div class="player-country">🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</div>
+        <div class="player-stat">Goals <span>10</span> · Assists <span>9</span></div>
+        <div class="rating-pill">91 ⭐</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:8px;">
+    <button class="btn btn-primary" onclick="goStage(2)">Continue to Football IQ Quiz →</button>
+  </div>
+</div>
+
+<!-- ==================== STAGE 2 ==================== -->
+<div class="stage-section" id="stage2">
+  <div class="card">
+    <div class="card-title"><span class="icon">🧠</span> Football IQ Quiz — 5 Questions</div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:16px;">Casual level. Ek baar select karo, phir Submit dabao.</p>
+
+    <div class="q-block">
+      <div class="q-num">Q1 · BASICS</div>
+      <div class="q-text">World Cup mein ek match mein kitne players hote hain ek team ki taraf se?</div>
+      <div class="options" id="opts-1">
+        <div class="opt" onclick="pick(1,'A')"><div class="opt-letter">A</div> 9 players</div>
+        <div class="opt" onclick="pick(1,'B')"><div class="opt-letter">B</div> 11 players</div>
+        <div class="opt" onclick="pick(1,'C')"><div class="opt-letter">C</div> 10 players</div>
+        <div class="opt" onclick="pick(1,'D')"><div class="opt-letter">D</div> 12 players</div>
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="q-num">Q2 · WORLD CUP HISTORY</div>
+      <div class="q-text">2022 Qatar World Cup ka winner kaun tha?</div>
+      <div class="options" id="opts-2">
+        <div class="opt" onclick="pick(2,'A')"><div class="opt-letter">A</div> France</div>
+        <div class="opt" onclick="pick(2,'B')"><div class="opt-letter">B</div> Brazil</div>
+        <div class="opt" onclick="pick(2,'C')"><div class="opt-letter">C</div> Argentina</div>
+        <div class="opt" onclick="pick(2,'D')"><div class="opt-letter">D</div> Portugal</div>
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="q-num">Q3 · CURRENT WC 2026</div>
+      <div class="q-text">WC 2026 mein Germany ne apna pehla match kitne goals se jeeta?</div>
+      <div class="options" id="opts-3">
+        <div class="opt" onclick="pick(3,'A')"><div class="opt-letter">A</div> 3–0</div>
+        <div class="opt" onclick="pick(3,'B')"><div class="opt-letter">B</div> 5–1</div>
+        <div class="opt" onclick="pick(3,'C')"><div class="opt-letter">C</div> 7–1</div>
+        <div class="opt" onclick="pick(3,'D')"><div class="opt-letter">D</div> 4–0</div>
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="q-num">Q4 · PLAYERS</div>
+      <div class="q-text">Workbook ke according sabse zyada goals kisne kiye hain? (Current star players table)</div>
+      <div class="options" id="opts-4">
+        <div class="opt" onclick="pick(4,'A')"><div class="opt-letter">A</div> Lionel Messi (20 goals)</div>
+        <div class="opt" onclick="pick(4,'B')"><div class="opt-letter">B</div> Erling Haaland (25 goals)</div>
+        <div class="opt" onclick="pick(4,'C')"><div class="opt-letter">C</div> Kylian Mbappé (22 goals)</div>
+        <div class="opt" onclick="pick(4,'D')"><div class="opt-letter">D</div> Cristiano Ronaldo (18 goals)</div>
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="q-num">Q5 · INTERMEDIATE</div>
+      <div class="q-text">2018 World Cup ka Golden Ball (best player award) kisne jeeta?</div>
+      <div class="options" id="opts-5">
+        <div class="opt" onclick="pick(5,'A')"><div class="opt-letter">A</div> Messi</div>
+        <div class="opt" onclick="pick(5,'B')"><div class="opt-letter">B</div> Modric</div>
+        <div class="opt" onclick="pick(5,'C')"><div class="opt-letter">C</div> Kane</div>
+        <div class="opt" onclick="pick(5,'D')"><div class="opt-letter">D</div> Mbappé</div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="submitQuiz" onclick="scoreQuiz()">Submit Answers</button>
+      <button class="btn btn-secondary" onclick="goStage(1)">← Back</button>
+    </div>
+  </div>
+
+  <div id="quizResult" style="display:none;">
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> Football Awareness Score</div>
+      <div class="score-meter">
+        <div class="meter-val" id="awarenessScore">—</div>
+        <div class="meter-label">/ 100 Football Awareness Score</div>
+        <div class="meter-bar-wrap"><div class="meter-bar" id="meterBar" style="width:0%"></div></div>
+        <div class="classification" id="classLabel">—</div>
+      </div>
+      <div id="quizFeedback"></div>
+      <div style="margin-top:14px;text-align:center;">
+        <button class="btn btn-primary" onclick="goStage(3)">Continue to Personality Match →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== STAGE 3 ==================== -->
+<div class="stage-section" id="stage3">
+  <div class="card">
+    <div class="card-title"><span class="icon">🎭</span> Messi vs Ronaldo — Personality Match</div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:16px;">1 = Strongly Disagree &nbsp;·&nbsp; 5 = Strongly Agree. Sach mein answer karo — koi right/wrong nahi hai.</p>
+
+    <div id="personalityQs">
+
+      <div class="trait-q" data-trait="ambition">
+        <div class="trait-label">🎯 Main hamesha apne goals achieve karne ke liye extra effort karta hoon, chahe time laage.</div>
+        <div class="rating-row" id="tr-ambition">
+          <button class="rate-btn" onclick="rate('ambition',1)">1</button>
+          <button class="rate-btn" onclick="rate('ambition',2)">2</button>
+          <button class="rate-btn" onclick="rate('ambition',3)">3</button>
+          <button class="rate-btn" onclick="rate('ambition',4)">4</button>
+          <button class="rate-btn" onclick="rate('ambition',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="teamwork">
+        <div class="trait-label">🤝 Main team ki success ko apni personal glory se zyada important maanta hoon.</div>
+        <div class="rating-row" id="tr-teamwork">
+          <button class="rate-btn" onclick="rate('teamwork',1)">1</button>
+          <button class="rate-btn" onclick="rate('teamwork',2)">2</button>
+          <button class="rate-btn" onclick="rate('teamwork',3)">3</button>
+          <button class="rate-btn" onclick="rate('teamwork',4)">4</button>
+          <button class="rate-btn" onclick="rate('teamwork',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="creativity">
+        <div class="trait-label">💡 Problems solve karne mein main creative/unconventional approach prefer karta hoon.</div>
+        <div class="rating-row" id="tr-creativity">
+          <button class="rate-btn" onclick="rate('creativity',1)">1</button>
+          <button class="rate-btn" onclick="rate('creativity',2)">2</button>
+          <button class="rate-btn" onclick="rate('creativity',3)">3</button>
+          <button class="rate-btn" onclick="rate('creativity',4)">4</button>
+          <button class="rate-btn" onclick="rate('creativity',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="competitiveness">
+        <div class="trait-label">🏅 Losing karna mujhe bahut bother karta hai — main sirf win karne ke liye khelता hoon.</div>
+        <div class="rating-row" id="tr-competitiveness">
+          <button class="rate-btn" onclick="rate('competitiveness',1)">1</button>
+          <button class="rate-btn" onclick="rate('competitiveness',2)">2</button>
+          <button class="rate-btn" onclick="rate('competitiveness',3)">3</button>
+          <button class="rate-btn" onclick="rate('competitiveness',4)">4</button>
+          <button class="rate-btn" onclick="rate('competitiveness',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="discipline">
+        <div class="trait-label">⏰ Main strict routine follow karta hoon — consistency hi meri strength hai.</div>
+        <div class="rating-row" id="tr-discipline">
+          <button class="rate-btn" onclick="rate('discipline',1)">1</button>
+          <button class="rate-btn" onclick="rate('discipline',2)">2</button>
+          <button class="rate-btn" onclick="rate('discipline',3)">3</button>
+          <button class="rate-btn" onclick="rate('discipline',4)">4</button>
+          <button class="rate-btn" onclick="rate('discipline',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="confidence">
+        <div class="trait-label">💪 High-pressure moments mein main confident rehta hoon — pressure mujhe better banata hai.</div>
+        <div class="rating-row" id="tr-confidence">
+          <button class="rate-btn" onclick="rate('confidence',1)">1</button>
+          <button class="rate-btn" onclick="rate('confidence',2)">2</button>
+          <button class="rate-btn" onclick="rate('confidence',3)">3</button>
+          <button class="rate-btn" onclick="rate('confidence',4)">4</button>
+          <button class="rate-btn" onclick="rate('confidence',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="leadership">
+        <div class="trait-label">👑 Main naturally dusron ko lead karta hoon — log mere actions follow karte hain.</div>
+        <div class="rating-row" id="tr-leadership">
+          <button class="rate-btn" onclick="rate('leadership',1)">1</button>
+          <button class="rate-btn" onclick="rate('leadership',2)">2</button>
+          <button class="rate-btn" onclick="rate('leadership',3)">3</button>
+          <button class="rate-btn" onclick="rate('leadership',4)">4</button>
+          <button class="rate-btn" onclick="rate('leadership',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="workethic">
+        <div class="trait-label">🔥 Main jo bhi karta hoon usmein 100% effort deta hoon — shortcuts nahi leta.</div>
+        <div class="rating-row" id="tr-workethic">
+          <button class="rate-btn" onclick="rate('workethic',1)">1</button>
+          <button class="rate-btn" onclick="rate('workethic',2)">2</button>
+          <button class="rate-btn" onclick="rate('workethic',3)">3</button>
+          <button class="rate-btn" onclick="rate('workethic',4)">4</button>
+          <button class="rate-btn" onclick="rate('workethic',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="risktaking">
+        <div class="trait-label">🎲 Main calculated risks leta hoon — safe play boring lagti hai.</div>
+        <div class="rating-row" id="tr-risktaking">
+          <button class="rate-btn" onclick="rate('risktaking',1)">1</button>
+          <button class="rate-btn" onclick="rate('risktaking',2)">2</button>
+          <button class="rate-btn" onclick="rate('risktaking',3)">3</button>
+          <button class="rate-btn" onclick="rate('risktaking',4)">4</button>
+          <button class="rate-btn" onclick="rate('risktaking',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+
+      <div class="trait-q" data-trait="learning">
+        <div class="trait-label">📚 Main mistakes se seekhta hoon — feedback sun ke improve karta hoon.</div>
+        <div class="rating-row" id="tr-learning">
+          <button class="rate-btn" onclick="rate('learning',1)">1</button>
+          <button class="rate-btn" onclick="rate('learning',2)">2</button>
+          <button class="rate-btn" onclick="rate('learning',3)">3</button>
+          <button class="rate-btn" onclick="rate('learning',4)">4</button>
+          <button class="rate-btn" onclick="rate('learning',5)">5</button>
+        </div>
+        <div class="rate-row-labels"><span>Disagree</span><span>Agree</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="submitPersonality" onclick="scorePersonality()">Calculate My Match →</button>
+      <button class="btn btn-secondary" onclick="goStage(2)">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== STAGE 4 PROFILE ==================== -->
+<div class="stage-section" id="stage4">
+  <div class="card" style="border-color:rgba(245,165,36,.2);background:linear-gradient(135deg,#131929,#0f1820);">
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="font-size:.7rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">ABTalks · Day 19</div>
+      <div class="hd" style="font-size:1.5rem;font-weight:700;">⚽ Football Intelligence Profile</div>
+    </div>
+
+    <div class="divider">Messi vs Ronaldo Compatibility</div>
+    <div class="compat-grid">
+      <div class="compat-card messi">
+        <div class="compat-name">🐐 Messi</div>
+        <div class="compat-pct messi-c" id="messiPct">—%</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:6px;" id="messiReason">—</div>
+      </div>
+      <div class="compat-card ronaldo">
+        <div class="compat-name">⚡ Ronaldo</div>
+        <div class="compat-pct ronaldo-c" id="ronaldoPct">—%</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:6px;" id="ronaldoReason">—</div>
+      </div>
+    </div>
+
+    <div class="divider">Your Personality Archetype</div>
+    <div class="archetype-box">
+      <div class="arch-label">Football Personality</div>
+      <div class="arch-name" id="archetypeName">—</div>
+      <div class="arch-desc" id="archetypeDesc">—</div>
+    </div>
+
+    <div class="divider">Football Awareness</div>
+    <div class="card" style="margin-bottom:0;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:2rem;font-weight:800;color:var(--accent);" id="finalScore">—</div>
+          <div style="font-size:.78rem;color:var(--muted);">Football Awareness Score / 100</div>
+        </div>
+        <div class="classification" id="finalClass">—</div>
+      </div>
+      <div id="finalInsights" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="divider">Explore These</div>
+    <div class="rec-grid" id="recGrid">
+      <div class="rec-item"><div class="rec-cat">⭐ Player</div><div class="rec-val" id="recPlayer">—</div></div>
+      <div class="rec-item"><div class="rec-cat">🏟️ Club</div><div class="rec-val" id="recClub">—</div></div>
+      <div class="rec-item"><div class="rec-cat">🌍 National Team</div><div class="rec-val" id="recNation">—</div></div>
+      <div class="rec-item"><div class="rec-cat">🔥 Rivalry</div><div class="rec-val" id="recRivalry">—</div></div>
+    </div>
+
+    <div class="divider">WC 2026 Prediction Summary</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+      <div style="background:var(--surface);border-radius:10px;padding:12px;text-align:center;border:1px solid var(--border);">
+        <div style="font-size:.65rem;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;">Winner</div>
+        <div style="font-weight:700;margin-top:4px;">🇦🇷 Argentina</div>
+        <div style="font-size:.72rem;color:var(--muted);">72% confidence</div>
+      </div>
+      <div style="background:var(--surface);border-radius:10px;padding:12px;text-align:center;border:1px solid var(--border);">
+        <div style="font-size:.65rem;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;">Runner-Up</div>
+        <div style="font-weight:700;margin-top:4px;">🇫🇷 France</div>
+        <div style="font-size:.72rem;color:var(--muted);">58% confidence</div>
+      </div>
+      <div style="background:var(--surface);border-radius:10px;padding:12px;text-align:center;border:1px solid var(--border);">
+        <div style="font-size:.65rem;color:var(--green);text-transform:uppercase;letter-spacing:.5px;">Dark Horse</div>
+        <div style="font-weight:700;margin-top:4px;">🇲🇦 Morocco</div>
+        <div style="font-size:.72rem;color:var(--muted);">38% confidence</div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;padding:14px;background:rgba(0,196,255,.05);border-radius:10px;border:1px solid rgba(0,196,255,.15);font-size:.82rem;color:var(--muted);line-height:1.6;">
+      <strong style="color:var(--txt);">Key Insight:</strong> <span id="keyInsight">—</span>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ---- STATE ----
+const answers = {};
+const ratings = {};
+let quizScore = 0;
+let quizClass = '';
+const correct = {1:'B',2:'C',3:'C',4:'B',5:'B'};
+
+// ---- STAGE NAV ----
+function goStage(n){
+  document.querySelectorAll('.stage-section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('stage'+n).classList.add('active');
+  document.querySelectorAll('.stage-dot').forEach((d,i)=>{
+    d.classList.remove('active','done');
+    if(i+1<n) d.classList.add('done');
+    if(i+1===n) d.classList.add('active');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ---- QUIZ ----
+function pick(q, letter){
+  answers[q] = letter;
+  document.querySelectorAll('#opts-'+q+' .opt').forEach(o=>o.classList.remove('selected'));
+  const opts = document.querySelectorAll('#opts-'+q+' .opt');
+  const letters = ['A','B','C','D'];
+  opts[letters.indexOf(letter)].classList.add('selected');
+}
+
+function scoreQuiz(){
+  const allAnswered = [1,2,3,4,5].every(q=>answers[q]);
+  if(!allAnswered){alert('Sab questions answer karo pehle!');return;}
+
+  let score = 0;
+  [1,2,3,4,5].forEach(q=>{
+    const opts = document.querySelectorAll('#opts-'+q+' .opt');
+    const letters = ['A','B','C','D'];
+    opts.forEach(o=>o.style.pointerEvents='none');
+    const correctIdx = letters.indexOf(correct[q]);
+    const userIdx = letters.indexOf(answers[q]);
+    opts[correctIdx].classList.add('correct');
+    if(answers[q]===correct[q]){score+=20;}
+    else{opts[userIdx].classList.add('wrong');}
+  });
+
+  quizScore = score;
+  document.getElementById('awarenessScore').textContent = score;
+  document.getElementById('meterBar').style.width = score+'%';
+
+  let cls, strong, weak;
+  if(score<=20){cls='Beginner Fan';strong='Sports mein interest hai';weak='World Cup history, players';}
+  else if(score<=40){cls='Casual Viewer';strong='Basic rules aata hai';weak='Advanced history, live results';}
+  else if(score<=60){cls='Football Follower';strong='WC history aware';weak='Real-time stats tracking';}
+  else if(score<=80){cls='Football Enthusiast';strong='Players + history solid';weak='Tactical depth';}
+  else{cls='Football Expert';strong='Full awareness';weak='Nothing major';}
+
+  quizClass = cls;
+  document.getElementById('classLabel').textContent = cls;
+
+  const fb = document.getElementById('quizFeedback');
+  fb.innerHTML = `
+    <div class="divider">Feedback</div>
+    <div class="insight-item strong">💪 Strongest area: ${strong}</div>
+    <div class="insight-item weak">📚 Improve: ${weak}</div>
+    <div class="insight-item">📌 Score ${score}/100 — ${score===100?'Perfect!':'Keep following WC 2026 live!'}</div>
+  `;
+  document.getElementById('quizResult').style.display='block';
+  document.getElementById('submitQuiz').disabled=true;
+  setTimeout(()=>document.getElementById('quizResult').scrollIntoView({behavior:'smooth'}),300);
+}
+
+// ---- PERSONALITY ----
+function rate(trait, val){
+  ratings[trait] = val;
+  document.querySelectorAll('#tr-'+trait+' .rate-btn').forEach((b,i)=>{
+    b.classList.toggle('chosen', i+1===val);
+  });
+}
+
+function scorePersonality(){
+  const traits = ['ambition','teamwork','creativity','competitiveness','discipline','confidence','leadership','workethic','risktaking','learning'];
+  const missing = traits.filter(t=>!ratings[t]);
+  if(missing.length>0){alert('Sab questions rate karo!');return;}
+
+  // Messi profile: high teamwork+creativity+learning, moderate competitiveness, lower explicit leadership
+  // Ronaldo profile: high ambition+discipline+confidence+competitiveness+workethic, moderate teamwork
+  const messiWeights = {ambition:0.8,teamwork:1.2,creativity:1.3,competitiveness:0.9,discipline:1.0,confidence:1.0,leadership:0.9,workethic:1.1,risktaking:1.1,learning:1.2};
+  const ronaldoWeights = {ambition:1.3,teamwork:0.8,creativity:0.9,competitiveness:1.3,discipline:1.3,confidence:1.3,leadership:1.2,workethic:1.3,risktaking:0.9,learning:0.9};
+
+  let messiRaw=0, ronaldoRaw=0, maxM=0, maxR=0;
+  traits.forEach(t=>{
+    messiRaw += ratings[t]*messiWeights[t];
+    ronaldoRaw += ratings[t]*ronaldoWeights[t];
+    maxM += 5*messiWeights[t];
+    maxR += 5*ronaldoWeights[t];
+  });
+
+  const messiPct = Math.round((messiRaw/maxM)*100);
+  const ronaldoPct = Math.round((ronaldoRaw/maxR)*100);
+  const total = messiPct+ronaldoPct;
+  const mN = Math.round((messiPct/total)*100);
+  const rN = Math.round((ronaldoPct/total)*100);
+
+  // Archetype logic
+  const avg = t=>ratings[t];
+  let archetype, archdesc, player, club, nation, rivalry;
+
+  const creativity = avg('creativity'), competitiveness=avg('competitiveness'),
+        teamwork=avg('teamwork'), discipline=avg('discipline'),
+        confidence=avg('confidence'), risktaking=avg('risktaking');
+
+  if(creativity>=4 && teamwork>=4){
+    archetype='Creative Playmaker';
+    archdesc='Tum game ko apni creativity se control karte ho. Solutions dhundna, teammates enable karna — yahi tumhari identity hai. Field pe imagination hi tumhari superpower hai.';
+    player='Kevin De Bruyne'; club='Manchester City'; nation='Spain 🇪🇸'; rivalry='Messi vs Ronaldo';
+  } else if(competitiveness>=4 && discipline>=4){
+    archetype='Relentless Competitor';
+    archdesc='Tum sirf jeetne ke liye khelते ho. Har rep, har session maximum effort. Discipline tumhari identity hai — shortcuts tumhare dictionary mein nahi hain.';
+    player='Cristiano Ronaldo'; club='Real Madrid'; nation='Portugal 🇵🇹'; rivalry='El Clásico';
+  } else if(teamwork>=4 && confidence>=3){
+    archetype='Quiet Leader';
+    archdesc='Tum actions se lead karte ho, words se nahi. Team ki success tumhare liye personal glory se zyada matter karti hai. Log tumhe role model maante hain without you asking for it.';
+    player='Luka Modric'; club='Inter Milan'; nation='Croatia 🇭🇷'; rivalry='Brazil vs Argentina';
+  } else if(risktaking>=4 && creativity>=3){
+    archetype='Fearless Attacker';
+    archdesc='Tum dangerous situations mein thrive karte ho. Calculated risk lena tumhari nature hai — safe play boring lagti hai. Big moments tumhare liye made hain.';
+    player='Kylian Mbappé'; club='PSG'; nation='France 🇫🇷'; rivalry='Messi vs Mbappé';
+  } else if(discipline>=4 && confidence>=4){
+    archetype='Big-Match Specialist';
+    archdesc='Pressure mein tum deliver karte ho. Jab stakes highest hote hain, tab tumhara performance peak hota hai. Clutch moments tumhara element hain.';
+    player='Lionel Messi'; club='Inter Miami / Barcelona'; nation='Argentina 🇦🇷'; rivalry='World Cup Finals';
+  } else {
+    archetype='Consistent Performer';
+    archdesc='Tum reliable ho — match ke baad match consistently deliver karte ho. No boom-bust, sirf steady excellence. Teams tumhare jaise players pe depend karti hain.';
+    player='Jude Bellingham'; club='Real Madrid'; nation='England 🏴󠁧󠁢󠁥󠁮󠁧󠁿'; rivalry='England vs Germany';
+  }
+
+  // Messi reason
+  const messiReason = mN>rN
+    ? 'Tumhari creativity, teamwork aur learning style Messi ke saath zyada align karti hai.'
+    : 'Tumhare kuch traits Messi se match karte hain — teamwork aur vision.';
+  const ronaldoReason = rN>=mN
+    ? 'Tumhari discipline, ambition aur competitive drive Ronaldo ki personality se resonate karti hai.'
+    : 'Tumhare competitive streaks Ronaldo se connect karte hain.';
+
+  // Key insight
+  const keyInsight = `Tum ek ${archetype} ho — ${mN>rN?'Messi-style creative vision':'Ronaldo-style relentless drive'} ke saath. WC 2026 mein ${mN>rN?'Argentina':'France'} ko zaroor follow karo — unka khel tumhari personality se match karta hai.`;
+
+  // Populate profile
+  document.getElementById('messiPct').textContent = mN+'%';
+  document.getElementById('ronaldoPct').textContent = rN+'%';
+  document.getElementById('messiReason').textContent = messiReason;
+  document.getElementById('ronaldoReason').textContent = ronaldoReason;
+  document.getElementById('archetypeName').textContent = archetype;
+  document.getElementById('archetypeDesc').textContent = archdesc;
+  document.getElementById('finalScore').textContent = quizScore;
+  document.getElementById('finalClass').textContent = quizClass || 'Casual Viewer';
+  document.getElementById('recPlayer').textContent = player;
+  document.getElementById('recClub').textContent = club;
+  document.getElementById('recNation').textContent = nation;
+  document.getElementById('recRivalry').textContent = rivalry;
+  document.getElementById('keyInsight').textContent = keyInsight;
+
+  const ins = document.getElementById('finalInsights');
+  ins.innerHTML = `
+    <div class="insight-item strong">✅ ${archetype} personality — strong ${creativity>=4?'creative':'competitive'} base</div>
+    <div class="insight-item">📌 More ${mN>rN?'Messi':'Ronaldo'} aligned (${mN>rN?mN:rN}%) — explore ${nation} football</div>
+  `;
+
+  goStage(4);
+}
+</script>
+</body>
+</html>
